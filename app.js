@@ -483,7 +483,7 @@ async function removeTopicFromDashboard(){
     // Soft deletion retains the issue, full history and attachments.
     // reload() intentionally includes only titles beginning [موضوع] or [بريد].
     const current=await api("GET","/issues/"+item.id);
-    if(!/^\\[(موضوع|بريد)\\]/.test(current.title)){
+    if(!current.title.startsWith("[موضوع]")&&!current.title.startsWith("[بريد]")){
       throw Error("هذا السجل لم يعد ظاهراً في شاشة المتابعة. حدّث البيانات.");
     }
     const archivedTitle="[محذوف من الشاشة] "+current.title;
