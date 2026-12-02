@@ -85,3 +85,8 @@
 #metricsView details summary{cursor:pointer;color:#245a47;font-weight:700;padding:5px 0}#metricsView details .table-scroll{margin-top:13px}
 @media(max-width:1150px){.mfilter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mkpi-grid,#metricsView .office-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.mhero{padding:20px 17px}.mhero h2{font-size:21px}.mhero-icon{width:49px;height:49px;font-size:25px}.mvisual-grid{grid-template-columns:1fr}.mfilter-grid{grid-template-columns:1fr}.mkpi{padding:12px;min-height:118px}.mkpi strong{font-size:27px}.mcompare-row{padding:10px}.mcompare-bottom{gap:6px}.office-kpi{padding:12px}}
+
+/* Reversible deletion is intentionally distinct from routine editing. */
+.detail-actions .delete-topic-btn{color:#9d4352;border-color:#e3bbc3;background:#fff9f9}
+.detail-actions .delete-topic-btn:hover{background:#ffeded;border-color:#c47d88;color:#852e40}
+.detail-actions .delete-topic-btn:disabled{opacity:.55;cursor:wait}
