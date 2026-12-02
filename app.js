@@ -403,6 +403,7 @@ async function openDetail(id){
   const r=records.find(x=>x.id===Number(id));if(!r)return;detail=r;
   $("detailRef").textContent=(r.kind==="mail"?"رسالة بريد":"موضوع")+" #"+r.id;
   $("detailTitle").textContent=r.title;
+  $("deleteDetail").textContent=r.kind==="mail"?"حذف رسالة البريد":"حذف الموضوع";
   $("markFollowup").hidden=r.status==="منتهي";
   $("detailMeta").innerHTML=[["الرقم",r.number||"—"],["المديرية",r.directorate||"—"],["المسؤول",r.assignee||"—"],["الحالة",r.overdue?"متأخر":r.status],["عدد الأيام",r.ageDays===null?"—":String(r.ageDays)],["موعد تذكير المتابعة",r.kind==="mail"||r.status==="منتهي"?"—":r.nextReminder],["الموعد النهائي",fmDate(r.due)]].map(([k,v])=>'<span class="detail-chip">'+esc(k)+": "+esc(v)+'</span>').join("");
   const sections=r.kind==="mail"?[["تفاصيل الرسالة",r.details],["الملاحظات",r.notes],["آخر التحديثات",r.updates]]:[["تفاصيل الموضوع",r.details],["التوجيه",r.direction],["الملاحظات",r.notes],["آخر التحديثات",r.updates]];
@@ -469,6 +470,31 @@ async function saveComment(e){
   }
   catch(err){toast("تعذر حفظ التحديث: "+err.message,true)}
   finally{btn.disabled=false}
+}
+async function removeTopicFromDashboard(){
+  if(!requireLogin()||!detail)return;
+  const item=detail;
+  const kind=item.kind==="mail"?"رسالة البريد":"الموضوع";
+  const agreed=confirm("هل تريد حذف "+kind+" من شاشة المتابعة؟\n\n"+item.title+"\n\nسيختفي من القوائم والمؤشرات لجميع الموظفين، مع الاحتفاظ بالسجل والتعليقات في مستودع GitHub الخاص لاستعادته عند الحاجة.");
+  if(!agreed)return;
+  const button=$("deleteDetail");
+  button.disabled=true;
+  try{
+    // Soft deletion retains the issue, full history and attachments.
+    // reload() intentionally includes only titles beginning [موضوع] or [بريد].
+    const current=await api("GET","/issues/"+item.id);
+    if(!/^\\[(موضوع|بريد)\\]/.test(current.title)){
+      throw Error("هذا السجل لم يعد ظاهراً في شاشة المتابعة. حدّث البيانات.");
+    }
+    const archivedTitle="[محذوف من الشاشة] "+current.title;
+    if(archivedTitle.length>256)throw Error("عنوان الموضوع طويل جداً للحفظ؛ يرجى مراجعة السجل.");
+    await api("PATCH","/issues/"+item.id,{title:archivedTitle});
+    $("detailDialog").close();
+    detail=null;
+    await reload(true);
+    toast("تم حذف "+kind+" من شاشة المتابعة مع حفظ نسخة قابلة للاسترجاع.");
+  }catch(error){toast("تعذر حذف "+kind+": "+error.message,true)}
+  finally{button.disabled=false}
 }
 async function flipStatus(){
   if(!detail)return;
@@ -576,6 +602,7 @@ function events(){
   $("editorForm").onsubmit=saveEditor;
   $("commentForm").onsubmit=saveComment;
   $("toggleClose").onclick=flipStatus;
+  $("deleteDetail").onclick=removeTopicFromDashboard;
   $("markFollowup").onclick=markFollowupToday;
   $("editDetail").onclick=()=>{const r=detail;$("detailDialog").close();openEditor(r.kind,r)};
   ["searchField","directorateFilter","employeeFilter","statusFilter"].forEach(id=>{
