@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#123f37">
   <title>شاشة المتابعة الخاصة بمكتب نائب الرئيس</title>
   <meta name="description" content="شاشة متابعة المواضيع والمراسلات لمكتب نائب الرئيس">
-  <link rel="stylesheet" href="style.css?v=20261118-4">
+  <link rel="stylesheet" href="style.css?v=20261202-delete1">
   <script defer src="xlsx-export.js"></script>
-  <script defer src="app.js?v=20261118-4"></script>
+  <script defer src="app.js?v=20261202-delete1"></script>
 </head>
 <body>
 <div class="layout">
@@ -109,7 +109,7 @@
 <dialog id="detailDialog" class="modal detail-modal">
   <div class="modal-title-row"><div><div class="eyebrow" id="detailRef">متابعة الموضوع</div><h2 id="detailTitle"></h2></div><button type="button" class="close-btn" data-close-dialog="detailDialog" aria-label="إغلاق">×</button></div>
   <div id="detailMeta" class="detail-meta"></div><div id="detailBody" class="detail-body"></div>
-  <div class="detail-actions"><button type="button" id="editDetail" class="outline-btn">✎ تعديل البيانات</button><button type="button" id="toggleClose" class="outline-btn">✓ إنهاء الموضوع</button><button type="button" id="markFollowup" class="action-btn">↻ تمت المتابعة اليوم</button><a id="githubDetail" href="#" target="_blank" rel="noopener noreferrer">فتح الموضوع في GitHub ↗</a></div>
+  <div class="detail-actions"><button type="button" id="editDetail" class="outline-btn">✎ تعديل البيانات</button><button type="button" id="toggleClose" class="outline-btn">✓ إنهاء الموضوع</button><button type="button" id="markFollowup" class="action-btn">↻ تمت المتابعة اليوم</button><button type="button" id="deleteDetail" class="outline-btn delete-topic-btn">حذف الموضوع</button><a id="githubDetail" href="#" target="_blank" rel="noopener noreferrer">فتح الموضوع في GitHub ↗</a></div>
   <div class="comments"><h3>آخر التحديثات والتعليقات</h3><div id="commentList" class="comment-list"></div><form id="commentForm"><label class="field-label">إضافة تحديث جديد<textarea id="commentText" rows="3" required placeholder="اكتب ما حدث في الموضوع…"></textarea></label><button type="submit" class="action-btn">حفظ التحديث للجميع</button></form></div>
 </dialog>
 </body></html>
