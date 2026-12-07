@@ -4,7 +4,7 @@
 "use strict";
 const OWNER="deputyoffice89-ctrl",REPO="vp-office-dashboard",API="https://api.github.com/repos/"+OWNER+"/"+REPO;
 const DIRS=["الاشتراكات","المستحقات","إصابات العمل","خدمات المتعاملين","مكتب الدكتور"];
-const VIEWS={overview:"نظرة عامة",topics:"مواضيع مرسال",overdue:"المواضيع المتأخرة",mails:"البريد الإلكتروني",closed:"المواضيع المنجزة",reminders:"تذكيرات المتابعة",abdulrahman:"مواضيع عبدالرحمن",mohammad:"مواضيع محمد",urgent:"المواضيع العاجلة",metrics:"المؤشرات الشهرية"};
+const VIEWS={councils:"قرارات مجلس الإدارة",overview:"نظرة عامة",topics:"مواضيع مرسال",overdue:"المواضيع المتأخرة",mails:"البريد الإلكتروني",closed:"المواضيع المنجزة",reminders:"تذكيرات المتابعة",abdulrahman:"مواضيع عبدالرحمن",mohammad:"مواضيع محمد",urgent:"المواضيع العاجلة",metrics:"المؤشرات الشهرية"};
 const CATEGORIES=["عادي","عاجل","مجلس الوزراء","أوامر سامية"];
 const priorityDays={"عادي":14,"عاجل":3,"مجلس الوزراء":2,"أوامر سامية":1};
 const bounded=(v,d)=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=365?Number(v):d;
@@ -139,9 +139,11 @@ const stat=r=>r.overdue?'<span class="status-pill late">متأخر</span>':r.sta
 function changeView(next){
   if(!VIEWS[next])return;
   view=next;
+  $("councilsView").hidden=next!=="councils";
+  document.body.classList.toggle("councils-active",next==="councils");
   $("breadcrumbCurrent").textContent=VIEWS[next];
   document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.view===next));
-  $("overviewView").hidden=next!=="overview";$("listView").hidden=next==="overview"||next==="metrics";$("metricsView").hidden=next!=="metrics";
+  $("overviewView").hidden=next!=="overview";$("listView").hidden=next==="overview"||next==="metrics"||next==="councils";$("metricsView").hidden=next!=="metrics";
   $("sidebar").classList.remove("show");
   // A fresh page must not inherit a hidden department or employee filter.
   $("searchField").value="";
@@ -149,7 +151,7 @@ function changeView(next){
   $("directorateFilter").value="";
   $("employeeFilter").value="";
   filterDir="";
-  if(next==="overview")renderOverview();else if(next==="metrics")renderMetrics();else renderList();
+  if(next==="overview")renderOverview();else if(next==="metrics")renderMetrics();else if(next!=="councils")renderList();
 }
 function render(){
   $("connectionBanner").hidden=connected;
@@ -165,7 +167,7 @@ function render(){
   const dirs=[...new Set([...DIRS,...records.map(r=>r.directorate).filter(Boolean)])].filter(d=>d!=="غير محدد");
   $("directorateFilter").innerHTML='<option value="">جميع المديريات</option>'+dirs.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join("")+'<option value="غير محدد">غير محدد</option>';
   $("directorateFilter").value=filterDir||selected||"";
-  if(view==="overview")renderOverview();else if(view==="metrics")renderMetrics();else renderList();
+  if(view==="overview")renderOverview();else if(view==="metrics")renderMetrics();else if(view!=="councils")renderList();
 }
 function renderOverview(){
   const t=topics();
