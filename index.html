@@ -9,9 +9,11 @@
   <meta name="description" content="شاشة متابعة المواضيع والمراسلات لمكتب نائب الرئيس">
   <link rel="stylesheet" href="style.css?v=20261202-delete1">
   <script defer src="xlsx-export.js"></script>
-  <script defer src="app.js?v=20261207-topnav1"></script>
+  <script defer src="app.js?v=20261207-mersalnav2"></script>
 <style>
 .layout{display:block!important}.sidebar{position:sticky!important;top:0;right:auto!important;width:100%!important;height:auto!important;min-height:0!important;transform:none!important;padding:10px 22px 12px!important;overflow:visible!important;box-shadow:0 4px 16px #123f3720;z-index:30}.brand{padding:0 0 8px;gap:10px}.brand-symbol{width:38px!important;height:38px!important;font-size:23px!important}.brand strong{font-size:15px!important}.brand small{font-size:12px;margin-top:4px}.side-separator,.side-caption,.staff-nav-title,.side-footer,.mobile-toggle{display:none!important}.side-nav{display:flex!important;flex-wrap:wrap;gap:5px!important;align-items:center}.side-nav .nav-item,.side-nav .staff-nav-item{width:auto!important;margin:0!important;min-height:38px!important;padding:8px 10px!important;font-size:13px!important;gap:6px!important;white-space:nowrap}.side-nav .nav-ico{font-size:17px!important;min-width:17px!important}.side-nav .nav-count{margin:0!important;padding:2px 5px}.side-nav .nav-item.active{box-shadow:inset 0 -3px #d3b165!important;background:#ffffff25}.main-column{width:100%}.topbar{height:auto;min-height:64px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}.top-actions{flex-wrap:wrap}.content{max-width:1900px}.layout [hidden]{display:none!important}#councilsFrame{width:100%;height:calc(100vh - 180px);min-height:600px;border:0;border-radius:12px;background:#f6f5f0}body.councils-active .page-header,body.councils-active #editContentButton,body.councils-active #downloadButton,body.councils-active #syncButton{display:none!important}body.councils-active .content{padding-top:16px}@media(max-width:750px){.sidebar{padding:8px 10px!important}.side-nav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}.side-nav .nav-item{flex:none}.topbar{padding:8px 14px}.top-actions{width:auto}.content{padding:12px}#councilsFrame{min-height:520px}}
+ 
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;min-width:0}.workspace:has(.mersal-sidebar:not([hidden])){grid-template-columns:250px minmax(0,1fr)}.mersal-sidebar{background:linear-gradient(165deg,#12483f,#0f4137);color:#e9f6ec;padding:20px 12px;min-height:calc(100vh - 120px);position:sticky;top:115px;max-height:calc(100vh - 115px);overflow:auto;align-self:start}.mersal-caption{font-weight:700;color:#e1ca8c;font-size:15px;padding:8px 10px 18px;border-bottom:1px solid #ffffff25;margin-bottom:12px}.mersal-nav{display:grid;gap:8px}.mersal-nav .nav-item{width:100%;font-size:14px;min-height:48px;padding:12px 10px;gap:8px}.mersal-nav .nav-item.active{background:#ffffff22;box-shadow:inset -3px 0 #d3b165}.mersal-nav .nav-ico{min-width:20px;font-size:19px}.mersal-nav .nav-count{margin-right:auto}.main-nav .nav-item{padding:10px 16px!important;font-size:15px!important}.workspace .main-column{min-width:0}.workspace:has(.mersal-sidebar:not([hidden])) .content{padding-inline:24px}@media(max-width:750px){.workspace:has(.mersal-sidebar:not([hidden])){grid-template-columns:minmax(0,1fr)}.mersal-sidebar{position:relative;top:0;min-height:0;max-height:none;padding:8px 10px}.mersal-caption{display:none}.mersal-nav{display:flex;overflow-x:auto;gap:6px}.mersal-nav .nav-item{width:auto;flex:none;white-space:nowrap;min-height:38px;font-size:12px}.workspace:has(.mersal-sidebar:not([hidden])) .content{padding-inline:12px}}
 </style></head>
 <body>
 <div class="layout">
@@ -22,22 +24,20 @@
     </div>
     <div class="side-separator"></div>
     <div class="side-caption">مساحة المتابعة</div>
-    <nav aria-label="التنقل في شاشة المتابعة" class="side-nav">
-      <button class="nav-item active" data-view="overview" type="button"><span class="nav-ico">▦</span>نظرة عامة</button>
-      <button class="nav-item" data-view="topics" type="button"><span class="nav-ico">➤</span>مواضيع مرسال <span class="nav-count" id="nav-topics">—</span></button>
-      <button class="nav-item" data-view="councils" type="button"><span class="nav-ico">▦</span>قرارات مجلس الإدارة</button><div class="staff-nav-title">مواضيع الموظفين</div>
-      <button class="nav-item staff-nav-item" data-view="abdulrahman" type="button"><span class="nav-ico">◉</span>عبدالرحمن <span class="nav-count" id="nav-abdulrahman">—</span></button>
-      <button class="nav-item staff-nav-item" data-view="mohammad" type="button"><span class="nav-ico">◉</span>محمد <span class="nav-count" id="nav-mohammad">—</span></button>
-      <button class="nav-item urgent-nav" data-view="urgent" type="button"><span class="nav-ico">◆</span>المواضيع العاجلة <span class="nav-count" id="nav-urgent">—</span></button>
-      <button class="nav-item" data-view="overdue" type="button"><span class="nav-ico">◷</span>المواضيع المتأخرة <span class="nav-count" id="nav-overdue">—</span></button>
-      <button class="nav-item" data-view="reminders" type="button"><span class="nav-ico">♧</span> تذكيرات المتابعة <span class="nav-count" id="nav-reminders">—</span></button>
-      <button class="nav-item" data-view="mails" type="button"><span class="nav-ico">✉</span>البريد الإلكتروني <span class="nav-count" id="nav-mails">—</span></button>
-      <button class="nav-item" data-view="closed" type="button"><span class="nav-ico">✓</span>المواضيع المنجزة</button>
-      <button class="nav-item" data-view="metrics" type="button"><span class="nav-ico">▥</span>المؤشرات الشهرية</button>
-    </nav>
+    <nav aria-label="الأقسام الرئيسية" class="side-nav main-nav"><button class="nav-item active" data-view="overview" type="button"><span class="nav-ico">▦</span>نظرة عامة</button>
+<button class="nav-item" data-view="topics" type="button"><span class="nav-ico">➤</span>مواضيع مرسال </button>
+<button class="nav-item" data-view="councils" type="button"><span class="nav-ico">▦</span>قرارات مجلس الإدارة</button>
+<button class="nav-item" data-view="mails" type="button"><span class="nav-ico">✉</span>البريد الإلكتروني <span class="nav-count" id="nav-mails">—</span></button>
+<button class="nav-item" data-view="metrics" type="button"><span class="nav-ico">▥</span>المؤشرات الشهرية</button></nav>
     <div class="side-footer"><span class="shield-ico">◇</span><div><strong>سجل موحّد للمكتب</strong><small>مواضيع مرسال · البريد الإلكتروني</small></div></div>
   </aside>
-  <div class="main-column">
+  <div class="workspace"><aside id="mersalSidebar" class="mersal-sidebar" hidden><div class="mersal-caption">متابعة مواضيع مرسال</div><nav aria-label="أقسام مرسال" class="mersal-nav"><button class="nav-item" data-view="topics" type="button"><span class="nav-ico">➤</span>جميع مواضيع مرسال <span class="nav-count" id="nav-topics">—</span></button>
+<button class="nav-item staff-nav-item" data-view="abdulrahman" type="button"><span class="nav-ico">◉</span>مواضيع عبدالرحمن <span class="nav-count" id="nav-abdulrahman">—</span></button>
+<button class="nav-item staff-nav-item" data-view="mohammad" type="button"><span class="nav-ico">◉</span>مواضيع محمد <span class="nav-count" id="nav-mohammad">—</span></button>
+<button class="nav-item urgent-nav" data-view="urgent" type="button"><span class="nav-ico">◆</span>المواضيع العاجلة <span class="nav-count" id="nav-urgent">—</span></button>
+<button class="nav-item" data-view="overdue" type="button"><span class="nav-ico">◷</span>المواضيع المتأخرة <span class="nav-count" id="nav-overdue">—</span></button>
+<button class="nav-item" data-view="reminders" type="button"><span class="nav-ico">♧</span> تذكيرات المتابعة <span class="nav-count" id="nav-reminders">—</span></button>
+<button class="nav-item" data-view="closed" type="button"><span class="nav-ico">✓</span>المواضيع المنجزة</button></nav></aside><div class="main-column">
     <header class="topbar">
       <button id="menuToggle" class="icon-btn mobile-toggle" type="button" aria-label="إظهار القائمة">☰</button>
       <div class="breadcrumbs"><span>مكتب نائب الرئيس</span><span class="crumb">‹</span><strong id="breadcrumbCurrent">نظرة عامة</strong></div>
@@ -90,6 +90,7 @@
       <footer class="footer">شاشة المتابعة الخاصة بمكتب نائب الرئيس <span>·</span> حفظ مشترك داخل المستودع الخاص</footer>
     </main>
   </div>
+</div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <dialog id="loginDialog" class="modal login-modal">
