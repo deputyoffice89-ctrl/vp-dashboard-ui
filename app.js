@@ -142,7 +142,9 @@ function changeView(next){
   $("councilsView").hidden=next!=="councils";
   document.body.classList.toggle("councils-active",next==="councils");
   $("breadcrumbCurrent").textContent=VIEWS[next];
-  document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.view===next));
+  const inMersal=["topics","abdulrahman","mohammad","urgent","overdue","reminders","closed"].includes(next);
+  $("mersalSidebar").hidden=!inMersal;
+  document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.view===next||(el.closest(".main-nav")&&el.dataset.view==="topics"&&inMersal)));
   $("overviewView").hidden=next!=="overview";$("listView").hidden=next==="overview"||next==="metrics"||next==="councils";$("metricsView").hidden=next!=="metrics";
   $("sidebar").classList.remove("show");
   // A fresh page must not inherit a hidden department or employee filter.
