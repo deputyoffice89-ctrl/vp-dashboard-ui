@@ -139,6 +139,7 @@ const stat=r=>r.overdue?'<span class="status-pill late">متأخر</span>':r.sta
 function changeView(next){
   if(!VIEWS[next])return;
   view=next;
+  if(next==="councils"){try{$("councilsFrame").contentWindow.dispatchEvent(new Event("focus"))}catch{}}
   $("councilsView").hidden=next!=="councils";
   document.body.classList.toggle("councils-active",next==="councils");
   $("breadcrumbCurrent").textContent=VIEWS[next];
