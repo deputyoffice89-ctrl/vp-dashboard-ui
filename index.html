@@ -9,8 +9,10 @@
   <meta name="description" content="شاشة متابعة المواضيع والمراسلات لمكتب نائب الرئيس">
   <link rel="stylesheet" href="style.css?v=20261202-delete1">
   <script defer src="xlsx-export.js"></script>
-  <script defer src="app.js?v=20261202-delete1"></script>
-</head>
+  <script defer src="app.js?v=20261207-topnav1"></script>
+<style>
+.layout{display:block!important}.sidebar{position:sticky!important;top:0;right:auto!important;width:100%!important;height:auto!important;min-height:0!important;transform:none!important;padding:10px 22px 12px!important;overflow:visible!important;box-shadow:0 4px 16px #123f3720;z-index:30}.brand{padding:0 0 8px;gap:10px}.brand-symbol{width:38px!important;height:38px!important;font-size:23px!important}.brand strong{font-size:15px!important}.brand small{font-size:12px;margin-top:4px}.side-separator,.side-caption,.staff-nav-title,.side-footer,.mobile-toggle{display:none!important}.side-nav{display:flex!important;flex-wrap:wrap;gap:5px!important;align-items:center}.side-nav .nav-item,.side-nav .staff-nav-item{width:auto!important;margin:0!important;min-height:38px!important;padding:8px 10px!important;font-size:13px!important;gap:6px!important;white-space:nowrap}.side-nav .nav-ico{font-size:17px!important;min-width:17px!important}.side-nav .nav-count{margin:0!important;padding:2px 5px}.side-nav .nav-item.active{box-shadow:inset 0 -3px #d3b165!important;background:#ffffff25}.main-column{width:100%}.topbar{height:auto;min-height:64px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}.top-actions{flex-wrap:wrap}.content{max-width:1900px}.layout [hidden]{display:none!important}#councilsFrame{width:100%;height:calc(100vh - 180px);min-height:600px;border:0;border-radius:12px;background:#f6f5f0}body.councils-active .page-header,body.councils-active #editContentButton,body.councils-active #downloadButton,body.councils-active #syncButton{display:none!important}body.councils-active .content{padding-top:16px}@media(max-width:750px){.sidebar{padding:8px 10px!important}.side-nav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}.side-nav .nav-item{flex:none}.topbar{padding:8px 14px}.top-actions{width:auto}.content{padding:12px}#councilsFrame{min-height:520px}}
+</style></head>
 <body>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
@@ -23,7 +25,7 @@
     <nav aria-label="التنقل في شاشة المتابعة" class="side-nav">
       <button class="nav-item active" data-view="overview" type="button"><span class="nav-ico">▦</span>نظرة عامة</button>
       <button class="nav-item" data-view="topics" type="button"><span class="nav-ico">➤</span>مواضيع مرسال <span class="nav-count" id="nav-topics">—</span></button>
-      <div class="staff-nav-title">مواضيع الموظفين</div>
+      <button class="nav-item" data-view="councils" type="button"><span class="nav-ico">▦</span>قرارات مجلس الإدارة</button><div class="staff-nav-title">مواضيع الموظفين</div>
       <button class="nav-item staff-nav-item" data-view="abdulrahman" type="button"><span class="nav-ico">◉</span>عبدالرحمن <span class="nav-count" id="nav-abdulrahman">—</span></button>
       <button class="nav-item staff-nav-item" data-view="mohammad" type="button"><span class="nav-ico">◉</span>محمد <span class="nav-count" id="nav-mohammad">—</span></button>
       <button class="nav-item urgent-nav" data-view="urgent" type="button"><span class="nav-ico">◆</span>المواضيع العاجلة <span class="nav-count" id="nav-urgent">—</span></button>
@@ -39,7 +41,7 @@
     <header class="topbar">
       <button id="menuToggle" class="icon-btn mobile-toggle" type="button" aria-label="إظهار القائمة">☰</button>
       <div class="breadcrumbs"><span>مكتب نائب الرئيس</span><span class="crumb">‹</span><strong id="breadcrumbCurrent">نظرة عامة</strong></div>
-      <div class="top-actions"><a href="councils/" class="outline-btn" style="text-decoration:none;background:#e5f4ef;color:#12665e;font-weight:bold">▦ قرارات مجلس الإدارة</a><span class="today" id="dateToday"></span><button type="button" id="editContentButton" class="outline-btn">✎ <span>تعديل المحتوى</span></button><button type="button" id="downloadButton" class="outline-btn">⇩ <span>تحميل</span></button><button type="button" id="syncButton" class="outline-btn">↻ <span>تحديث</span></button><button type="button" id="logoutButton" class="outline-btn logout-btn" hidden>↪ <span>تسجيل الخروج</span></button><button type="button" id="connectButton" class="outline-btn">◉ <span id="connectLabel">ربط الحساب</span></button></div>
+      <div class="top-actions"><span class="today" id="dateToday"></span><button type="button" id="editContentButton" class="outline-btn">✎ <span>تعديل المحتوى</span></button><button type="button" id="downloadButton" class="outline-btn">⇩ <span>تحميل</span></button><button type="button" id="syncButton" class="outline-btn">↻ <span>تحديث</span></button><button type="button" id="logoutButton" class="outline-btn logout-btn" hidden>↪ <span>تسجيل الخروج</span></button><button type="button" id="connectButton" class="outline-btn">◉ <span id="connectLabel">ربط الحساب</span></button></div>
     </header>
     <main class="content">
       <section class="page-header">
@@ -47,6 +49,7 @@
         <button id="addTopic" class="action-btn" type="button"><span>＋</span> إضافة موضوع</button>
       </section>
       <div id="connectionBanner" style="display:none!important" aria-hidden="true"><button id="bannerLogin" type="button" tabindex="-1" hidden>ربط GitHub</button></div>
+      <section id="councilsView" class="view-section" hidden><iframe id="councilsFrame" title="قرارات مجلس الإدارة" src="councils/?embedded=1" loading="lazy"></iframe></section>
       <section id="overviewView" class="view-section">
         <div class="stats-grid">
           <button type="button" data-open-view="topics" class="stat-card green-stat"><div class="stat-heading"><div class="stat-icon">➤</div><span>مواضيع مرسال</span></div><strong class="stat-number" id="countTopics">—</strong><div class="stat-footer">جميع المواضيع المسجلة <span>↗</span></div></button>
