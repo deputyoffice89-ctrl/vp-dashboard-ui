@@ -619,5 +619,33 @@ function events(){
   });
   for(const dialog of document.querySelectorAll("dialog"))dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
 }
+
+const COUNCIL_PREFIX="[قرار مجلس الإدارة] ";
+async function councilRead(){
+  if(!connected)throw Error("سجّل الدخول بحساب GitHub من الشاشة الرئيسية");
+  const out=[];
+  for(let page=1;page<=20;page++){
+    const batch=await api("GET","/issues?state=open&per_page=100&page="+page);
+    for(const issue of batch){
+      if(issue.pull_request||!issue.title.startsWith(COUNCIL_PREFIX))continue;
+      try{const r=JSON.parse(issue.body);if(r&&r.id&&typeof r.topic==="string")out.push({...r,issueNumber:issue.number,version:issue.updated_at})}catch{}
+    }
+    if(batch.length<100)return out;
+  }
+  throw Error("تجاوز السجل حد التحميل؛ لم يتم عرض بيانات ناقصة");
+}
+async function councilWrite(changes,deletions){
+  if(!connected)throw Error("سجّل الدخول أولاً");
+  const current=await councilRead(), map=new Map(current.map(r=>[r.id,r]));
+  for(const r of changes){const old=map.get(r.id);if(old&&old.version!==r.version)throw Error("تم تحديث القرار من جهاز آخر؛ حدّث القائمة وأعد المحاولة");if(!old&&r.issueNumber)throw Error("القرار لم يعد متاحاً")}
+  for(const r of deletions){const old=map.get(r.id);if(!old||old.version!==r.version)throw Error("تغير القرار؛ حدّث القائمة وأعد المحاولة")}
+  let count=0;
+  try{
+    for(const r of changes){const old=map.get(r.id);const clean={};for(const k of ["id","number","meeting","date","topic","dir","sent","status","update","updated","due","notes","closed"])clean[k]=String(r[k]??"");const payload={title:COUNCIL_PREFIX+clean.number.slice(0,180),body:JSON.stringify(clean,null,2)};await api(old?"PATCH":"POST",old?"/issues/"+old.issueNumber:"/issues",payload);count++}
+    for(const r of deletions){await api("PATCH","/issues/"+map.get(r.id).issueNumber,{state:"closed"});count++}
+  }catch(e){throw Error("تم حفظ "+count+" إجراء قبل توقف العملية: "+e.message)}
+}
+window.councilBridge=Object.freeze({read:councilRead,write:councilWrite,isConnected:()=>connected,login:()=>requireLogin()});
+
 events();render();
 })();
