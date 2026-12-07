@@ -4,7 +4,7 @@
 "use strict";
 const OWNER="deputyoffice89-ctrl",REPO="vp-office-dashboard",API="https://api.github.com/repos/"+OWNER+"/"+REPO;
 const DIRS=["الاشتراكات","المستحقات","إصابات العمل","خدمات المتعاملين","مكتب الدكتور"];
-const VIEWS={councils:"قرارات مجلس الإدارة",overview:"نظرة عامة",topics:"مواضيع مرسال",overdue:"المواضيع المتأخرة",mails:"البريد الإلكتروني",closed:"المواضيع المنجزة",reminders:"تذكيرات المتابعة",abdulrahman:"مواضيع عبدالرحمن",mohammad:"مواضيع محمد",urgent:"المواضيع العاجلة",metrics:"المؤشرات الشهرية"};
+const VIEWS={prosecution:"النيابة العامة",royalorders:"الأوامر السامية",councils:"قرارات مجلس الإدارة",overview:"نظرة عامة",topics:"مواضيع مرسال",overdue:"المواضيع المتأخرة",mails:"البريد الإلكتروني",closed:"المواضيع المنجزة",reminders:"تذكيرات المتابعة",abdulrahman:"مواضيع عبدالرحمن",mohammad:"مواضيع محمد",urgent:"المواضيع العاجلة",metrics:"المؤشرات الشهرية"};
 const CATEGORIES=["عادي","عاجل","مجلس الوزراء","أوامر سامية"];
 const priorityDays={"عادي":14,"عاجل":3,"مجلس الوزراء":2,"أوامر سامية":1};
 const bounded=(v,d)=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=365?Number(v):d;
@@ -142,7 +142,7 @@ function changeView(next){
   $("councilsView").hidden=next!=="councils";
   document.body.classList.toggle("councils-active",next==="councils");
   $("breadcrumbCurrent").textContent=VIEWS[next];
-  const inMersal=["topics","abdulrahman","mohammad","urgent","overdue","reminders","closed"].includes(next);
+  const inMersal=["prosecution","royalorders","topics","abdulrahman","mohammad","urgent","overdue","reminders","closed"].includes(next);
   $("mersalSidebar").hidden=!inMersal;
   document.querySelectorAll(".nav-item").forEach(el=>el.classList.toggle("active",el.dataset.view===next||(el.closest(".main-nav")&&el.dataset.view==="topics"&&inMersal)));
   $("overviewView").hidden=next!=="overview";$("listView").hidden=next==="overview"||next==="metrics"||next==="councils";$("metricsView").hidden=next!=="metrics";
@@ -195,6 +195,8 @@ function renderOverview(){
 }
 function renderList(){
   let rows=view==="mails"?mails():["urgent","overdue","reminders"].includes(view)?records.slice():topics();
+  if(view==="prosecution")rows=rows.filter(r=>/النيابة\s+العامة|النيابه\s+العامه|نيابة\s+عامة/.test([r.title,r.category,r.directorate].join(" ").normalize("NFKC")));
+  if(view==="royalorders")rows=rows.filter(r=>r.category==="أوامر سامية"||/أوامر سامية|الأوامر السامية|أمر سامٍ|أمر سامي/.test(r.title.normalize("NFKC")));
   if(view==="urgent")rows=rows.filter(r=>r.category!=="عادي"&&r.status!=="منتهي");
   if(view==="overdue")rows=rows.filter(r=>r.overdue);
   if(view==="closed")rows=rows.filter(r=>r.status==="منتهي");
