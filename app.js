@@ -397,10 +397,23 @@ async function saveEditor(e){
     if(v.directorUpdateDate&&v.directorUpdateDate>omanISO())throw Error("تاريخ تحديث المديرية لا يمكن أن يكون مستقبلياً");
     if(v.directorUpdateDate&&v.transferred&&v.directorUpdateDate<v.transferred)throw Error("تاريخ تحديث المديرية قبل تاريخ الإرسال");
     const title=editorKind==="mail"?"[بريد] "+(v.number?v.number+" — ":"")+v.title:"[موضوع] "+v.number+" — "+v.title;
-    const body=bodyFor(v,editorKind,editing);
+    // Saving a new written update is itself a follow-up: no second button press.
+    // A status change, deadline change, or clicking Save without new text is not
+    // counted as a follow-up. Keep the existing register history untouched.
+    const contentFields=["title","details","direction","notes","updates","directorUpdate","attachments"];
+    const enteredText=contentFields.some(key=>
+      String(v[key]??"").trim()!==String(editing?.[key]??"").trim()
+    );
+    const hasWrittenFollowup=!!editing&&enteredText;
+    const trackedRecord=hasWrittenFollowup?{
+      ...editing,
+      followupStamp:omanISO(),
+      followupLog:[...(editing.followupLog||[]),omanISO()]
+    }:editing;
+    const body=bodyFor(v,editorKind,trackedRecord);
     if(editing)await api("PATCH","/issues/"+editing.id,{title,body,state:v.status==="منتهي"?"closed":"open"});
     else{const created=await api("POST","/issues",{title,body});if(v.status==="منتهي")await api("PATCH","/issues/"+created.number,{state:"closed"})}
-    $("editorDialog").close();toast("تم حفظ البيانات بنجاح، وستظهر للموظف الآخر");
+    $("editorDialog").close();toast(hasWrittenFollowup?"تم حفظ التحديث واحتسابه متابعة تلقائياً، دون الضغط على «تمت المتابعة اليوم»":"تم حفظ البيانات بنجاح، وستظهر للموظف الآخر");
     await reload(true);
   }catch(err){toast("فشل الحفظ: "+err.message,true)}
   finally{btn.disabled=false}
