@@ -211,7 +211,7 @@ function renderList(){
   if(q)rows=rows.filter(r=>[r.number,r.title,r.details,r.notes,r.updates,r.assignee].join(" ").toLowerCase().includes(q));
   if(dir)rows=rows.filter(r=>(r.directorate||"غير محدد")===dir);
   if(emp)rows=rows.filter(r=>r.assignee===emp);
-  if(status)rows=rows.filter(r=>status==="متأخر"?r.overdue:r.status===status);
+  if(status)rows=rows.filter(r=>status==="تذكير مستحق"?r.reminderDueNow&&r.status!=="منتهي":status==="متأخر"?r.overdue:r.status===status);
   rows.sort((a,b)=>view==="reminders"?a.nextReminder.localeCompare(b.nextReminder):Number(b.overdue)-Number(a.overdue)||b.updatedAt-a.updatedAt);
   $("listTitle").textContent=VIEWS[view];
   $("listSubtitle").textContent=view==="urgent"?"المعاملات ذات الأولوية المفتوحة":view==="overdue"?"تجاوزت مدة الإنجاز أو مدة انتظار تحديث المديرية":view==="closed"?"المواضيع المنتهية والمؤرشفة":view==="mails"?"متابعة المراسلات والإجراءات":view==="reminders"?"مواضيع حان موعد متابعتها بعد ثلاثة أيام عمل بدون الجمعة والسبت":view==="abdulrahman"?"مواضيع مرسال المسندة إلى عبدالرحمن فقط":view==="mohammad"?"مواضيع مرسال المسندة إلى محمد فقط":"عرض وإدارة جميع المعاملات";
