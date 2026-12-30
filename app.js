@@ -7,7 +7,7 @@ const DIRS=["الاشتراكات","المستحقات","إصابات العمل
 const VIEWS={prosecution:"النيابة العامة",royalorders:"الأوامر السامية",councils:"قرارات مجلس الإدارة",overview:"نظرة عامة",topics:"مواضيع مرسال",overdue:"المواضيع المتأخرة",mails:"البريد الإلكتروني",closed:"المواضيع المنجزة",reminders:"تذكيرات المتابعة",abdulrahman:"مواضيع عبدالرحمن",mohammad:"مواضيع محمد",urgent:"المواضيع العاجلة",metrics:"المؤشرات الشهرية"};
 const CATEGORIES=["عادي","عاجل","مجلس الوزراء","أوامر سامية"];
 const priorityDays={"عادي":14,"عاجل":3,"مجلس الوزراء":2,"أوامر سامية":1};
-const FOLLOWUP_DEFAULTS={"قيد الإجراء":3,"قيد الدراسة":10,"بانتظار إفادة":7};
+const FOLLOWUP_DEFAULTS={"قيد الإجراء":3,"قيد الدراسة":15,"بانتظار إفادة":7};
 const bounded=(v,d)=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=365?Number(v):d;
 const canonicalDir=v=>{
   const raw=String(v||"").normalize("NFKC").replace(/[\u200b-\u200f\ufeff\u0640]/g,"").replace(/\s+/g," ").trim();
