@@ -7,6 +7,7 @@ const DIRS=["الاشتراكات","المستحقات","إصابات العمل
 const VIEWS={prosecution:"النيابة العامة",royalorders:"الأوامر السامية",councils:"قرارات مجلس الإدارة",overview:"نظرة عامة",topics:"مواضيع مرسال",overdue:"المواضيع المتأخرة",mails:"البريد الإلكتروني",closed:"المواضيع المنجزة",reminders:"تذكيرات المتابعة",abdulrahman:"مواضيع عبدالرحمن",mohammad:"مواضيع محمد",urgent:"المواضيع العاجلة",metrics:"المؤشرات الشهرية"};
 const CATEGORIES=["عادي","عاجل","مجلس الوزراء","أوامر سامية"];
 const priorityDays={"عادي":14,"عاجل":3,"مجلس الوزراء":2,"أوامر سامية":1};
+const FOLLOWUP_DEFAULTS={"قيد الإجراء":3,"قيد الدراسة":10,"بانتظار إفادة":7};
 const bounded=(v,d)=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=365?Number(v):d;
 const canonicalDir=v=>{
   const raw=String(v||"").normalize("NFKC").replace(/[\u200b-\u200f\ufeff\u0640]/g,"").replace(/\s+/g," ").trim();
@@ -50,7 +51,7 @@ function workingDaysBetween(start,end){
 function reminderTag(r){
   if(r.status==="منتهي")return '<span class="age-empty">—</span>';
   if(r.reminderDueNow)return '<span class="reminder-pill due">تذكير مستحق</span>';
-  return '<span class="reminder-pill">بعد '+workingDaysBetween(omanISO(),r.nextReminder)+' يوم عمل</span>';
+  return r.nextFollowupDate?'<span class="reminder-pill">موعد خاص: '+esc(r.nextReminder)+'</span>':'<span class="reminder-pill">بعد '+workingDaysBetween(omanISO(),r.nextReminder)+' يوم عمل</span>';
 }
 function ageNum(r){return r.ageDays===null?'<span class="age-empty" title="تاريخ الوصول غير محدد">—</span>':'<span class="age-num">'+r.ageDays+'</span>'}
 
@@ -75,7 +76,7 @@ function decode(issue){
   const title=get(body,mail?["موضوع الرسالة","موضوع البريد"]:["اسم الموضوع"])||fallback;
   const rawStatus=get(body,["الحالة","حالة الموضوع في الإكسل","حالة المتابعة","حالة الرسالة"]);
   const waiting=rawStatus.includes("انتظار مرئيات السيد")||rawStatus.includes("بانتظار");
-  const status=issue.state==="closed"?"منتهي":waiting?"انتظار مرئيات السيد":"قيد الإجراء";
+  const status=issue.state==="closed"?"منتهي":["قيد الدراسة","بانتظار إفادة"].includes(rawStatus)?rawStatus:waiting?"انتظار مرئيات السيد":"قيد الإجراء";
   const receivedRaw=get(body,["تاريخ الوصول","تاريخ وصول الموضوع"]),received=iso(receivedRaw);
   const transferred=get(body,["تاريخ التحويل","تاريخ تحويل الموضوع للمديرية المختصة"]);
   const explicitCategory=get(body,["التصنيف"]);
@@ -84,7 +85,8 @@ function decode(issue){
   const deadlineBase=iso(transferred)||received;
   const due=deadlineBase?new Date(deadlineBase.getFullYear(),deadlineBase.getMonth(),deadlineBase.getDate()+deadlineDays):null;
   const dueISO=due?[due.getFullYear(),String(due.getMonth()+1).padStart(2,"0"),String(due.getDate()).padStart(2,"0")].join("-"):"";
-  const interval=bounded(get(body,["أيام المتابعة"]),3);
+  const interval=bounded(get(body,["أيام المتابعة"]),FOLLOWUP_DEFAULTS[status]||3);
+  const nextFollowupDate=iso(get(body,["موعد المتابعة القادمة"]))?get(body,["موعد المتابعة القادمة"]):"";
   const directorUpdateDate=get(body,["تاريخ آخر تحديث من المديرية"]);
   const directorUpdate=get(body,["آخر تحديث من المديرية"]);
   const directorAge=validDay(directorUpdateDate)?calendarAge(directorUpdateDate):validDay(transferred)?calendarAge(transferred):null;
@@ -94,12 +96,12 @@ function decode(issue){
 
   const followupStamp=get(body,["تاريخ آخر متابعة"]);
   const followupBase=validDay(followupStamp)?followupStamp:validDay(transferred)?transferred:validDay(receivedRaw)?receivedRaw:omanISO(new Date(issue.created_at));
-  const nextReminder=afterWorkDays(followupBase,interval);
+  const nextReminder=nextFollowupDate||afterWorkDays(followupBase,interval);
   const reminderDueNow=issue.state!=="closed"&&nextReminder<=omanISO();
   const ageDays=validDay(receivedRaw)?calendarAge(receivedRaw):null;
   return {id:issue.number,issue,kind:mail?"mail":"topic",number,title,rawStatus,waiting,status,receivedRaw,received,due,dueISO,
     overdue:issue.state==="open"&&((dueISO&&dueISO<omanISO())||(directorAge!==null&&directorAge>deadlineDays)),transferred,
-    category,deadlineDays,interval,directorUpdateDate,directorUpdate,directorAge,sentAge,attachments,followupLog,
+    category,deadlineDays,interval,nextFollowupDate,directorUpdateDate,directorUpdate,directorAge,sentAge,attachments,followupLog,
     directorate:canonicalDir(get(body,["المديرية المختصة","المديرية","جميع المديريات"])),assignee:get(body,["الموظف المسؤول"]),
     details:get(body,["تفاصيل الموضوع","تفاصيل الرسالة","تفاصيلها"]),
     notes:get(body,["الملاحظات","الملاحظات وآخر التحديثات"]),updates:get(body,["آخر التحديثات"]),
@@ -135,7 +137,7 @@ async function reload(silent=false){
   finally{loading=false;$("syncButton").disabled=false}
 }
 const topics=()=>records.filter(x=>x.kind==="topic"),mails=()=>records.filter(x=>x.kind==="mail");
-const stat=r=>r.overdue?'<span class="status-pill late">متأخر</span>':r.status==="منتهي"?'<span class="status-pill done">منتهي</span>':r.waiting?'<span class="status-pill wait">انتظار مرئيات السيد</span>':'<span class="status-pill">قيد الإجراء</span>';
+const stat=r=>r.overdue?'<span class="status-pill late">متأخر</span>':r.status==="منتهي"?'<span class="status-pill done">منتهي</span>':r.status==="قيد الدراسة"?'<span class="status-pill study">قيد الدراسة</span>':r.status==="بانتظار إفادة"?'<span class="status-pill external">بانتظار إفادة</span>':r.waiting?'<span class="status-pill wait">انتظار مرئيات السيد</span>':'<span class="status-pill">قيد الإجراء</span>';
 function changeView(next){
   if(!VIEWS[next])return;
   view=next;
@@ -214,7 +216,7 @@ function renderList(){
   if(status)rows=rows.filter(r=>status==="تذكير مستحق"?r.reminderDueNow&&r.status!=="منتهي":status==="متأخر"?r.overdue:r.status===status);
   rows.sort((a,b)=>view==="reminders"?a.nextReminder.localeCompare(b.nextReminder):Number(b.overdue)-Number(a.overdue)||b.updatedAt-a.updatedAt);
   $("listTitle").textContent=VIEWS[view];
-  $("listSubtitle").textContent=view==="urgent"?"المعاملات ذات الأولوية المفتوحة":view==="overdue"?"تجاوزت مدة الإنجاز أو مدة انتظار تحديث المديرية":view==="closed"?"المواضيع المنتهية والمؤرشفة":view==="mails"?"متابعة المراسلات والإجراءات":view==="reminders"?"مواضيع حان موعد متابعتها بعد ثلاثة أيام عمل بدون الجمعة والسبت":view==="abdulrahman"?"مواضيع مرسال المسندة إلى عبدالرحمن فقط":view==="mohammad"?"مواضيع مرسال المسندة إلى محمد فقط":"عرض وإدارة جميع المعاملات";
+  $("listSubtitle").textContent=view==="urgent"?"المعاملات ذات الأولوية المفتوحة":view==="overdue"?"تجاوزت مدة الإنجاز أو مدة انتظار تحديث المديرية":view==="closed"?"المواضيع المنتهية والمؤرشفة":view==="mails"?"متابعة المراسلات والإجراءات":view==="reminders"?"المواضيع التي حان موعد متابعتها وفق المدة أو الموعد الخاص":view==="abdulrahman"?"مواضيع مرسال المسندة إلى عبدالرحمن فقط":view==="mohammad"?"مواضيع مرسال المسندة إلى محمد فقط":"عرض وإدارة جميع المعاملات";
   $("addMail").hidden=view!=="mails";$("directorateFilter").hidden=false;
   $("employeeFilter").hidden=view==="abdulrahman"||view==="mohammad";
   $("resultsCount").textContent=connected?"عدد النتائج: "+rows.length.toLocaleString("ar-OM"):"سجّل دخولك لعرض البيانات";
@@ -325,6 +327,7 @@ const extraFields=[
 {name:"category",label:"التصنيف",options:CATEGORIES},
 {name:"deadlineDays",label:"مدة الإنجاز (أيام تقويمية)",numeric:true},
 {name:"interval",label:"أيام المتابعة (أيام عمل)",numeric:true},
+{name:"nextFollowupDate",label:"موعد المتابعة القادمة (اختياري)",date:true},
 {name:"attachments",label:"المرفقات (روابط داخلية، رابط بكل سطر)",textarea:true,wide:true}];
 const topicFields=[
 {name:"number",label:"رقم الموضوع",required:true,placeholder:"123/2026"},
@@ -333,7 +336,7 @@ const topicFields=[
 {name:"transferred",label:"تاريخ تحويل الموضوع للمديرية",date:true},
 {name:"directorate",label:"المديرية المختصة",options:["",...DIRS]},
 {name:"assignee",label:"الموظف المسؤول",options:["","عبدالرحمن","محمد"]},
-{name:"status",label:"الحالة",options:["قيد الإجراء","انتظار مرئيات السيد","منتهي"]},
+{name:"status",label:"الحالة",options:["قيد الإجراء","قيد الدراسة","بانتظار إفادة","انتظار مرئيات السيد","منتهي"]},
 {name:"details",label:"تفاصيل الموضوع",textarea:true,wide:true},
 {name:"direction",label:"التوجيه",textarea:true,wide:true},
 {name:"notes",label:"الملاحظات",textarea:true,wide:true},
@@ -342,7 +345,7 @@ const mailFields=[
 {name:"number",label:"رقم الرسالة"},
 {name:"title",label:"موضوع البريد",required:true},
 {name:"assignee",label:"الموظف المسؤول",options:["","عبدالرحمن","محمد"]},
-{name:"status",label:"الحالة",options:["قيد الإجراء","انتظار مرئيات السيد","منتهي"]},
+{name:"status",label:"الحالة",options:["قيد الإجراء","قيد الدراسة","بانتظار إفادة","انتظار مرئيات السيد","منتهي"]},
 {name:"details",label:"تفاصيل الرسالة",textarea:true,wide:true},
 {name:"notes",label:"الملاحظات",textarea:true,wide:true},
 {name:"updates",label:"آخر التحديثات",textarea:true,wide:true}];
@@ -356,12 +359,13 @@ function openEditor(kind,record=null){
     if(f.name==="directorate")f.options=[...new Set(["",...DIRS,...records.map(r=>r.directorate).filter(Boolean)])];
     let value=record?.[f.name]||"";
     if(f.name==="status")value=record?.status||"قيد الإجراء";
-    if(f.name==="interval")value=record?.interval||3;
+    if(f.name==="interval")value=record?.interval||FOLLOWUP_DEFAULTS[record?.status]||3;
     if(f.name==="category")value=record?.category||"عادي";
     if(f.name==="deadlineDays")value=record?.deadlineDays||14;
     $("editorFields").append(formField(f,value));
   }
   $("field-category").onchange=()=>{$("field-deadlineDays").value=priorityDays[$("field-category").value]};
+  $("field-status").onchange=()=>{const proposed=FOLLOWUP_DEFAULTS[$("field-status").value];if(proposed)$("field-interval").value=proposed};
   $("editorDialog").showModal();
 }
 const boldLine=(k,v)=>"**"+k+"**: "+(String(v||"").trim()||"غير محدد");
@@ -381,7 +385,7 @@ function bodyFor(v,kind,record){
       boldLine("الموظف المسؤول",v.assignee),"","### تفاصيل الرسالة",v.details||"—",
       "","### الملاحظات",v.notes||"—","","### آخر التحديثات",v.updates||"—");
   }
-  lines.push("","---",boldLine("التصنيف",v.category),boldLine("مدة الإنجاز بالأيام",bounded(v.deadlineDays,priorityDays[v.category]||14)),boldLine("أيام المتابعة",bounded(v.interval,3)),boldLine("تاريخ آخر تحديث من المديرية",v.directorUpdateDate),boldLine("تاريخ آخر متابعة",record?.followupStamp),boldLine("سجل المتابعات",record?.followupLog?.join(",")));
+  lines.push("","---",boldLine("التصنيف",v.category),boldLine("مدة الإنجاز بالأيام",bounded(v.deadlineDays,priorityDays[v.category]||14)),boldLine("أيام المتابعة",bounded(v.interval,FOLLOWUP_DEFAULTS[v.status]||3)),boldLine("موعد المتابعة القادمة",v.nextFollowupDate),boldLine("تاريخ آخر تحديث من المديرية",v.directorUpdateDate),boldLine("تاريخ آخر متابعة",record?.followupStamp),boldLine("سجل المتابعات",record?.followupLog?.join(",")));
   if(kind==="mail")lines.push(boldLine("تاريخ الوصول",v.receivedRaw),boldLine("تاريخ التحويل",v.transferred),boldLine("المديرية المختصة",v.directorate));
   lines.push("","### آخر تحديث من المديرية",v.directorUpdate||"—","","### المرفقات",v.attachments||"—","","---","**لتوثيق تحديث جديد:** أضف تعليقاً على الموضوع.");
   return lines.join("\n");
@@ -396,6 +400,8 @@ async function saveEditor(e){
     if(v.receivedRaw&&v.transferred&&v.transferred<v.receivedRaw)throw Error("تاريخ التحويل قبل تاريخ الوصول");
     if(v.directorUpdateDate&&v.directorUpdateDate>omanISO())throw Error("تاريخ تحديث المديرية لا يمكن أن يكون مستقبلياً");
     if(v.directorUpdateDate&&v.transferred&&v.directorUpdateDate<v.transferred)throw Error("تاريخ تحديث المديرية قبل تاريخ الإرسال");
+    if(v.nextFollowupDate&&!iso(v.nextFollowupDate))throw Error("موعد المتابعة القادمة غير صحيح");
+    if(v.nextFollowupDate&&v.nextFollowupDate<omanISO()&&v.nextFollowupDate!==editing?.nextFollowupDate)throw Error("يجب اختيار موعد متابعة اليوم أو تاريخ لاحق");
     const title=editorKind==="mail"?"[بريد] "+(v.number?v.number+" — ":"")+v.title:"[موضوع] "+v.number+" — "+v.title;
     // Saving a new written update is itself a follow-up: no second button press.
     // A status change, deadline change, or clicking Save without new text is not
@@ -410,6 +416,7 @@ async function saveEditor(e){
       followupStamp:omanISO(),
       followupLog:[...(editing.followupLog||[]),omanISO()]
     }:editing;
+    if(hasWrittenFollowup&&editing?.nextFollowupDate===v.nextFollowupDate)v.nextFollowupDate="";
     const body=bodyFor(v,editorKind,trackedRecord);
     if(editing)await api("PATCH","/issues/"+editing.id,{title,body,state:v.status==="منتهي"?"closed":"open"});
     else{const created=await api("POST","/issues",{title,body});if(v.status==="منتهي")await api("PATCH","/issues/"+created.number,{state:"closed"})}
@@ -458,6 +465,8 @@ async function setFollowupDate(id){
   const history=get(oldBody,["سجل المتابعات"]).split(",").filter(validDay);
   history.push(stamp);
   newBody=logPattern.test(newBody)?newBody.replace(logPattern,"**سجل المتابعات**: "+history.join(",")):"**سجل المتابعات**: "+history.join(",")+"\n\n"+newBody;
+  const customDatePattern=/^\*\*موعد المتابعة القادمة\*\*:[^\r\n]*/m;
+  if(customDatePattern.test(newBody))newBody=newBody.replace(customDatePattern,"**موعد المتابعة القادمة**: غير محدد");
   await api("PATCH","/issues/"+id,{body:newBody});
   return stamp;
 }
