@@ -416,6 +416,11 @@ async function saveEditor(e){
       followupStamp:omanISO(),
       followupLog:[...(editing.followupLog||[]),omanISO()]
     }:editing;
+    // Reclassifying an older record starts a fresh schedule without recording
+    // a follow-up that did not occur. A date explicitly chosen by the user wins.
+    if(editing&&v.status!==editing.status&&FOLLOWUP_DEFAULTS[v.status]&&!v.nextFollowupDate&&!hasWrittenFollowup){
+      v.nextFollowupDate=afterWorkDays(omanISO(),bounded(v.interval,FOLLOWUP_DEFAULTS[v.status]));
+    }
     if(hasWrittenFollowup&&editing?.nextFollowupDate===v.nextFollowupDate)v.nextFollowupDate="";
     const body=bodyFor(v,editorKind,trackedRecord);
     if(editing)await api("PATCH","/issues/"+editing.id,{title,body,state:v.status==="منتهي"?"closed":"open"});
