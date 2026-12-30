@@ -90,3 +90,9 @@
 .detail-actions .delete-topic-btn{color:#9d4352;border-color:#e3bbc3;background:#fff9f9}
 .detail-actions .delete-topic-btn:hover{background:#ffeded;border-color:#c47d88;color:#852e40}
 .detail-actions .delete-topic-btn:disabled{opacity:.55;cursor:wait}
+
+/* Longer-running studies and external-response follow-up states. */
+.status-pill.study{background:#e8f0fa;color:#3a6095}
+.status-pill.external{background:#fff1d9;color:#94662c}
+#field-nextFollowupDate{background:#f9fbf8;border-color:#a7c9b5}
+#field-interval{max-width:180px}
